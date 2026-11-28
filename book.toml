@@ -12,18 +12,14 @@ create-missing = false
 [preprocessor.cairo]
 after = ["links"]
 
-[preprocessor.gettext]
+[preprocessor.quiz]
 after = ["cairo"]
-
-[preprocessor.quiz-cairo]
-after = ["gettext"]
 
 [output.html]
 git-repository-url = "https://github.com/cairo-book/cairo-book.github.io"
 edit-url-template = "https://github.com/cairo-book/cairo-book.github.io/edit/main/{path}"
 playground.runnable = true
 additional-css = [
-  "theme/css/last-changed.css",
   "theme/css/chat.css",
   "theme/css/version-switcher.css",
 ]
