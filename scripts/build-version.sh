@@ -23,8 +23,9 @@ git worktree add -f "${WORKTREE_DIR}" "${COMMIT}" --detach
 
 cd "${WORKTREE_DIR}"
 
-# Use the same mdbook version as CI (0.4.48) for theme compatibility
-MDBOOK_VERSION="0.4.48"
+# Build with the mdbook version that commit's CI used, since its theme was written for it.
+MDBOOK_VERSION=$(grep -o 'mdBook/releases/download/v[0-9.]*' .github/workflows/install-mdbook/action.yml | head -1 | sed 's/.*download\/v//')
+MDBOOK_VERSION=${MDBOOK_VERSION:-0.4.48}
 MDBOOK_BIN="/tmp/mdbook-${MDBOOK_VERSION}"
 
 if [[ ! -x ${MDBOOK_BIN} ]]; then
@@ -49,6 +50,7 @@ echo "=== Removing custom preprocessors from book.toml ==="
 if [[ -f "book.toml" ]]; then
 	# Remove preprocessors that require external tools (cairo, quiz-cairo, gettext)
 	sed -i.bak '/\[preprocessor\.quiz-cairo\]/,/^$/d' book.toml
+	sed -i.bak '/\[preprocessor\.quiz\]/,/^$/d' book.toml
 	sed -i.bak '/\[preprocessor\.cairo\]/,/^$/d' book.toml
 	sed -i.bak '/\[preprocessor\.gettext\]/,/^$/d' book.toml
 	echo "Removed custom preprocessors"
