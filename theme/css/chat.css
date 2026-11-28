@@ -1,3 +1,58 @@
+.ayu {
+	--chat-user-msg-bg: #4a86e8;
+	--chat-user-msg-text: white;
+	--chat-ai-msg-bg: #424242;
+	--chat-ai-msg-text: white;
+	--chat-code-bg: var(--theme-popup-bg);
+	--chat-scrollbar: var(--scrollbar);
+	--chat-scrollbar-hover: var(--icons-hover);
+	--chat-bg: var(--bg);
+}
+
+.coal {
+	--chat-user-msg-bg: #3473ad;
+	--chat-user-msg-text: white;
+	--chat-ai-msg-bg: #292c2f;
+	--chat-ai-msg-text: var(--fg);
+	--chat-code-bg: var(--theme-popup-bg);
+	--chat-scrollbar: var(--scrollbar);
+	--chat-scrollbar-hover: var(--icons-hover);
+	--chat-bg: var(--bg);
+}
+
+.light {
+	--chat-user-msg-bg: #007aff; /* iOS blue */
+	--chat-user-msg-text: white;
+	--chat-ai-msg-bg: #e9e9eb; /* iMessage grey */
+	--chat-ai-msg-text: #000000;
+	--chat-code-bg: var(--theme-popup-bg);
+	--chat-scrollbar: var(--scrollbar);
+	--chat-scrollbar-hover: var(--icons-hover);
+	--chat-bg: var(--bg);
+}
+
+.navy {
+	--chat-user-msg-bg: #2b79a2;
+	--chat-user-msg-text: white;
+	--chat-ai-msg-bg: #282d3f;
+	--chat-ai-msg-text: var(--fg);
+	--chat-code-bg: var(--theme-popup-bg);
+	--chat-scrollbar: var(--scrollbar);
+	--chat-scrollbar-hover: var(--icons-hover);
+	--chat-bg: var(--bg);
+}
+
+.rust {
+	--chat-user-msg-bg: #e69f67;
+	--chat-user-msg-text: white;
+	--chat-ai-msg-bg: #c4cbd2;
+	--chat-ai-msg-text: var(--fg);
+	--chat-code-bg: var(--theme-popup-bg);
+	--chat-scrollbar: var(--scrollbar);
+	--chat-scrollbar-hover: var(--icons-hover);
+	--chat-bg: var(--bg);
+}
+
 /* Chat window styles */
 #chat-button {
 	position: fixed;
