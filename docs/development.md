@@ -11,8 +11,6 @@ Ensure you have the following installed:
 
 - **Rust toolchain**: Install via [rustup](https://rustup.rs/)
 - **asdf** (recommended): For version management of Scarb and Starknet Foundry
-- **gettext**: For translations (`sudo apt install gettext` on Linux,
-  `brew install gettext` on macOS)
 - **Node.js**: For helper scripts — or `bun` if you prefer.
 
 ### Tool Versions
@@ -34,16 +32,10 @@ asdf install
 Install mdBook and required extensions:
 
 ```bash
-# mdBook
-cargo install mdbook
+# mdBook (the version CI uses is in .github/workflows/install-mdbook/action.yml)
+cargo install mdbook --version 0.5.4 --locked
 
-# Extensions
-cargo install mdbook-i18n-helpers --locked --version 0.3.6
-# On GCC 15 (e.g. Ubuntu 26.04) this fails to build onig_sys; see
-# .github/workflows/install-mdbook/action.yml for the workaround.
-cargo install mdbook-last-changed
-
-# Custom Cairo preprocessor
+# Listing numbers, chapter references, and cairo-listings tags
 cargo install --git https://github.com/enitrat/mdbook-cairo --locked
 
 # Cairo listings verification tool
@@ -53,17 +45,16 @@ cargo install --git https://github.com/enitrat/cairo-listings --tag v0.1.0 --loc
 cargo install typos-cli
 ```
 
-For quizzes (optional, complex setup):
+For quizzes, build our fork of mdbook-quiz. It validates each `Tracing` question
+by building and running it with Scarb. You need [just](https://just.systems/)
+and [Depot](https://github.com/cognitive-engineering-lab/depot):
 
 ```bash
-# Install Depot
 curl https://raw.githubusercontent.com/cognitive-engineering-lab/depot/main/scripts/install.sh | sh
-
-# Clone and build mdbook-quiz-cairo
 git clone https://github.com/cairo-book/mdbook-quiz-cairo
 cd mdbook-quiz-cairo
-cargo make init-bindings
-cargo install --path crates/mdbook-quiz-cairo --locked
+just init-bindings
+cargo install --path crates/mdbook-quiz --locked
 ```
 
 ### Clone and Serve
@@ -96,7 +87,6 @@ cairo-book/
 ├── docs/                   # Developer documentation
 ├── book.toml               # mdBook configuration
 ├── .tool-versions          # asdf tool versions
-└── LANGUAGES               # Supported translations
 ```
 
 ## Writing Content
@@ -289,31 +279,15 @@ Interactive CLI for:
 - Reordering listings by chapter
 - Updating references in markdown files
 
-## Translations
-
-Translations are managed in the `po/` directory. The book supports:
-
-- English (source)
-- Spanish (es)
-- French (fr)
-- Chinese (zh-cn)
-- Indonesian (id)
-- Turkish (tr)
-
-See the
-[mdbook-i18n-helpers](https://github.com/nicosantangelo/mdbook-i18n-helpers)
-documentation for translation workflows.
-
 ## Troubleshooting
 
-### mdbook-quiz-cairo Issues
+### Building without the quiz preprocessor
 
-If quizzes fail to build, you can remove the preprocessor from `book.toml` for
-local development:
+If you have not installed `mdbook-quiz`, mark it optional for your local build.
+mdBook then skips it with a warning:
 
-```toml
-# Comment out or remove:
-# [preprocessor.quiz-cairo]
+```bash
+MDBOOK_PREPROCESSOR__QUIZ__OPTIONAL=true mdbook serve --open
 ```
 
 ### Scarb Version Mismatch

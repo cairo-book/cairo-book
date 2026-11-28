@@ -3,7 +3,7 @@ target
 output
 
 # mdbook-quiz-cairo
-src/quiz-cairo
+src/quiz
 
 # Editors tmp files.
 *~

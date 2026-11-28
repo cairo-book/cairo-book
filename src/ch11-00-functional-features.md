@@ -16,10 +16,10 @@ More specifically, we’ll cover:
 - _Closures_, a function-like construct you can store in a variable
 - _Iterators_, a way of processing a series of elements
   <!-- * How to use closures and iterators to improve the I/O project in Chapter 12
-  <!-- ^TODO: once we have a hands-on, pure cairo project, we can add this -->
+  ^TODO: once we have a hands-on, pure cairo project, we can add this -->
   <!-- * The performance of closures and iterators (Spoiler alert: they’re faster than
-    you might think!) --> -->
-  <!-- ^TODO: once closures and iterators become more widespread and show consequent performance gains. -->
+    you might think!)
+  ^TODO: once closures and iterators become more widespread and show consequent performance gains. -->
 
 We’ve already covered some other Cairo features, such as pattern matching and
 enums, that are also influenced by the Rust and the functional style. Because
