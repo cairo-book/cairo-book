@@ -16,6 +16,7 @@ after = ["links"]
 after = ["cairo"]
 
 [output.html]
+site-url = "/cairo-book/"
 git-repository-url = "https://github.com/cairo-book/cairo-book.github.io"
 edit-url-template = "https://github.com/cairo-book/cairo-book.github.io/edit/main/{path}"
 playground.runnable = true
