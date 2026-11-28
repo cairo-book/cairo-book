@@ -291,6 +291,9 @@ as a function parameter, or included as a member in regular structs. To work
 with the full contents of a <code>Vec&lt;T&gt;</code>, you'll need to copy its elements to and
 from a memory <code>Array&lt;T&gt;</code>.</p>
 </blockquote>
+<p>Like <code>Map</code>, a storage <code>Vec</code> can also be a member of a
+<a href="./ch101-01-00-contract-storage.html#storage-nodes">storage node</a>, allowing a
+contract to group storage collections with related fields.</p>
 <h2 id="declaring-and-using-storage-vectors"><a class="header" href="#declaring-and-using-storage-vectors">Declaring and Using Storage Vectors</a></h2>
 <p>To declare a Storage Vector, use the <code>Vec</code> type enclosed in angle brackets <code>&lt;&gt;</code>,
 specifying the type of elements it will store. In Listing 15-3,

@@ -12599,8 +12599,9 @@ create a simple contract that stores values mapped to the caller's address.
 > is a [phantom type][phantom types] designed specifically for contract storage.
 > However, `Map` has limitations: it can't be instantiated as a regular
 > variable, used as a function parameter, or included as a member in regular
-> structs. `Map` can only be used as a storage variable within a contract's
-> storage struct. To work with the contents of a `Map` in memory or perform
+> structs. `Map` can be a storage variable in a contract's storage struct or a
+> member of a [storage node](./ch101-01-00-contract-storage.md#storage-nodes).
+> To work with the contents of a `Map` in memory or perform
 > complex operations, you'll need to copy its elements to and from a
 > `Felt252Dict` or other suitable data structure.
 
@@ -13010,6 +13011,10 @@ write operations on the `Vec` type.
 > as a function parameter, or included as a member in regular structs. To work
 > with the full contents of a `Vec<T>`, you'll need to copy its elements to and
 > from a memory `Array<T>`.
+
+Like `Map`, a storage `Vec` can also be a member of a
+[storage node](./ch101-01-00-contract-storage.md#storage-nodes), allowing a
+contract to group storage collections with related fields.
 
 ## Declaring and Using Storage Vectors
 
@@ -30702,6 +30707,381 @@ Additional resources for mastering Cairo:
 If you have any questions, feedback or comments, you can reach out through
 [Github Issues](https://github.com/cairo-book/cairo-book/issues) or directly to
 [maintainers](https://lfglabs.dev/team/eni).
+# Appendix C - Derivable Traits
+
+In various places in the book, we’ve discussed the `derive` attribute, which you
+can apply to a struct or enum definition. The `derive` attribute generates code
+to implement a default trait on the type you’ve annotated with the `derive`
+syntax.
+
+In this appendix, we provide a comprehensive reference detailing all the traits
+in the standard library compatible with the `derive` attribute.
+
+These traits listed here are the only ones defined by the core library that can
+be implemented on your types using `derive`. Other traits defined in the
+standard library don’t have sensible default behavior, so it’s up to you to
+implement them in a way that makes sense for what you’re trying to accomplish.
+
+## Drop and Destruct
+
+When moving out of scope, variables need to be moved first. This is where the
+`Drop` trait intervenes. You can find more details about its usage
+[here](ch04-01-what-is-ownership.md#no-op-destruction-the-drop-trait).
+
+Moreover, Dictionaries need to be squashed before going out of scope. Calling
+the `squash` method on each of them manually can quickly become redundant.
+`Destruct` trait allows Dictionaries to be automatically squashed when they get
+out of scope. You can also find more information about `Destruct`
+[here](ch04-01-what-is-ownership.md#destruction-with-a-side-effect-the-destruct-trait).
+
+## `Clone` and `Copy` for Duplicating Values
+
+The `Clone` trait provides the functionality to explicitly create a deep copy of
+a value.
+
+Deriving `Clone` implements the `clone` method, which, in turn, calls clone on
+each of the type's components. This means all the fields or values in the type
+must also implement `Clone` to derive `Clone`.
+
+Here is a simple example:
+
+```cairo
+#[derive(Clone, Drop)]
+struct A {
+    item: felt252,
+}
+
+#[executable]
+fn main() {
+    let first_struct = A { item: 2 };
+    let second_struct = first_struct.clone();
+    assert!(second_struct.item == 2, "Not equal");
+}
+```
+
+The `Copy` trait allows for the duplication of values. You can derive `Copy` on
+any type whose parts all implement `Copy`.
+
+Example:
+
+```cairo
+#[derive(Copy, Drop)]
+struct A {
+    item: felt252,
+}
+
+#[executable]
+fn main() {
+    let first_struct = A { item: 2 };
+    let second_struct = first_struct;
+    // Copy Trait prevents first_struct from moving into second_struct
+    assert!(second_struct.item == 2, "Not equal");
+    assert!(first_struct.item == 2, "Not Equal");
+}
+```
+
+## `Debug` for Printing and Debugging
+
+The `Debug` trait enables debug formatting in format strings, which you indicate
+by adding `:?` within `{}` placeholders.
+
+It allows you to print instances of a type for debugging purposes, so you and
+other programmers using this type can inspect an instance at a particular point
+in a program’s execution.
+
+For example, if you want to print the value of a variable of type `Point`, you
+can do it as follows:
+
+```cairo
+#[derive(Copy, Drop, Debug)]
+struct Point {
+    x: u8,
+    y: u8,
+}
+
+#[executable]
+fn main() {
+    let p = Point { x: 1, y: 3 };
+    println!("{:?}", p);
+}
+```
+
+```shell
+scarb execute
+Point { x: 1, y: 3 }
+```
+
+The `Debug` trait is required, for example, when using the `assert_xx!` macros
+in tests. These macros print the values of instances given as arguments if the
+equality or comparison assertion fails so programmers can see why the two
+instances weren’t equal.
+
+## `Default` for Default Values
+
+The `Default` trait allows creation of a default value of a type. The most
+common default value is zero. All primitive types in the standard library
+implement `Default`.
+
+If you want to derive `Default` on a composite type, each of its elements must
+already implement `Default`. If you have an [`enum`](ch06-01-enums.md) type, you
+must declare its default value by using the `#[default]` attribute on one of its
+variants.
+
+An example:
+
+```cairo
+#[derive(Default, Drop)]
+struct A {
+    item1: felt252,
+    item2: u64,
+}
+
+#[derive(Default, Drop, PartialEq)]
+enum CaseWithDefault {
+    A: felt252,
+    B: u128,
+    #[default]
+    C: u64,
+}
+
+#[executable]
+fn main() {
+    let defaulted: A = Default::default();
+    assert!(defaulted.item1 == 0_felt252, "item1 mismatch");
+    assert!(defaulted.item2 == 0_u64, "item2 mismatch");
+
+    let default_case: CaseWithDefault = Default::default();
+    assert!(default_case == CaseWithDefault::C(0_u64), "case mismatch");
+}
+```
+
+## `PartialEq` for Equality Comparisons
+
+The `PartialEq` trait allows for comparison between instances of a type for
+equality, thereby enabling the `==` and `!=` operators.
+
+When `PartialEq` is derived on structs, two instances are equal only if all
+their fields are equal; they are not equal if any field is different. When
+derived for enums, each variant is equal to itself and not equal to the other
+variants.
+
+You can write your own implementation of the `PartialEq` trait for your type, if
+you can't derive it or if you want to implement your custom rules. In the
+following example, we write an implementation for `PartialEq` in which we
+consider that two rectangles are equal if they have the same area:
+
+```cairo
+#[derive(Copy, Drop)]
+struct Rectangle {
+    width: u64,
+    height: u64,
+}
+
+impl PartialEqImpl of PartialEq<Rectangle> {
+    fn eq(lhs: @Rectangle, rhs: @Rectangle) -> bool {
+        (*lhs.width) * (*lhs.height) == (*rhs.width) * (*rhs.height)
+    }
+
+    fn ne(lhs: @Rectangle, rhs: @Rectangle) -> bool {
+        (*lhs.width) * (*lhs.height) != (*rhs.width) * (*rhs.height)
+    }
+}
+
+#[executable]
+fn main() {
+    let rect1 = Rectangle { width: 30, height: 50 };
+    let rect2 = Rectangle { width: 50, height: 30 };
+
+    println!("Are rect1 and rect2 equal? {}", rect1 == rect2);
+}
+```
+
+The `PartialEq` trait is required when using the `assert_eq!` macro in tests,
+which needs to be able to compare two instances of a type for equality.
+
+Here is an example:
+
+```cairo
+#[derive(PartialEq, Drop)]
+struct A {
+    item: felt252,
+}
+
+#[executable]
+fn main() {
+    let first_struct = A { item: 2 };
+    let second_struct = A { item: 2 };
+    assert!(first_struct == second_struct, "Structs are different");
+}
+```
+
+## Serializing with `Serde`
+
+`Serde` provides trait implementations for `serialize` and `deserialize`
+functions for data structures defined in your crate. It allows you to transform
+your structure into an array (or the opposite).
+
+> **[Serialization](https://en.wikipedia.org/wiki/Serialization)** is a process
+> of transforming data structures into a format that can be easily stored or
+> transmitted. Let's say you are running a program and would like to persist its
+> state to be able to resume it later. To do this, you could take each of the
+> objects your program is using and save their information, for example in a
+> file. This is a simplified version of serialization. Now if you want to resume
+> your program with this saved state, you would perform **deserialization**,
+> which means loading the state of the objects from the saved source.
+
+For example:
+
+```cairo
+#[derive(Serde, Drop)]
+struct A {
+    item_one: felt252,
+    item_two: felt252,
+}
+
+#[executable]
+fn main() {
+    let first_struct = A { item_one: 2, item_two: 99 };
+    let mut output_array = array![];
+    first_struct.serialize(ref output_array);
+    panic(output_array);
+}
+
+```
+
+If you run the `main` function, the output will be:
+
+```shell
+Run panicked with [2, 99 ('c'), ].
+```
+
+We can see here that our struct `A` has been serialized into the output array.
+Note that the `serialize` function takes as argument a snapshot of the type you
+want to convert into an array. This is why deriving `Drop` for `A` is required
+here, as the `main` function keeps ownership of the `first_struct` struct.
+
+Also, we can use the `deserialize` function to convert the serialized array back
+into our `A` struct.
+
+Here is an example:
+
+```cairo
+#[derive(Serde, Drop)]
+struct A {
+    item_one: felt252,
+    item_two: felt252,
+}
+
+#[executable]
+fn main() {
+    let first_struct = A { item_one: 2, item_two: 99 };
+    let mut output_array = array![];
+    first_struct.serialize(ref output_array);
+    let mut span_array = output_array.span();
+    let deserialized_struct: A = Serde::<A>::deserialize(ref span_array).unwrap();
+}
+```
+
+Here we are converting a serialized array span back to the struct `A`.
+`deserialize` returns an `Option` so we need to unwrap it. When using
+`deserialize` we also need to specify the type we want to deserialize into.
+
+## Hashing with `Hash`
+
+It is possible to derive the `Hash` trait on structs and enums. This allows them
+to be hashed easily using any available hash function. For a struct or an enum
+to derive the `Hash` attribute, all fields or variants need to be hashable
+themselves.
+
+You can refer to the [Hashes section](ch12-04-hash.md) to get more information
+about how to hash complex data types.
+
+## Starknet Storage with `starknet::Store`
+
+The `starknet::Store` trait is relevant only when building on
+[Starknet](ch100-00-introduction-to-smart-contracts.md). It allows for a type to
+be used in smart contract storage by automatically implementing the necessary
+read and write functions.
+
+You can find detailed information about the inner workings of Starknet storage
+in the [Contract storage section](ch101-01-00-contract-storage.md).
+# Appendix E - Common Error Messages
+
+You might encounter error messages when writing Cairo code. Some of them occur
+very frequently, which is why we will be listing the most common error messages
+in this appendix to help you resolve common issues.
+
+- `Variable not dropped.`: this error message means that you are trying to make
+  a variable with a type that do not implement the `Drop` trait go out of scope,
+  without destroying it. Make sure that variables that need to be dropped at the
+  end of the execution of a function implement the `Drop` trait or the
+  `Destruct` trait. See
+  [Ownership](ch04-01-what-is-ownership.md#destroying-values---example-with-feltdict)
+  section.
+
+- `Variable was previously moved.`: this error message means that you are trying
+  to use a variable whose ownership has already been transferred to another
+  function. When a variable doesn't implement the `Copy` trait, it is passed by
+  value to functions, and ownership of the variable is transferred to the
+  function. Such a variable cannot be used anymore in the current context after
+  its ownership has been transferred. It is often useful to use the `clone`
+  method in this situation.
+
+- `Trait has no implementation in context: core::fmt::Display::<StructName>.`:
+  this error message is encountered if you try to print an instance of a custom
+  data type with `{}` placeholders in a `print!` or `println!` macro. To
+  mitigate this issue, you need to either manually implement the `Display` trait
+  for your type, or use the `Debug` trait by applying `derive(Debug)` to your
+  type, allowing to print your instance by adding `:?` in `{}` placeholders.
+
+- `Got an exception while executing a hint: Hint Error: Failed to deserialize param #x.`:
+  this error means that the execution failed because an entrypoint was called
+  without the expected arguments. Make sure that the arguments you provide when
+  calling an entrypoint are correct. There is a classic issue with `u256`
+  variables, which are actually structs of 2 `u128`. Therefore, when calling a
+  function that takes a `u256` as argument, you need to pass 2 values.
+
+- ``Item `path::item` is not visible in this context.``: this error message lets
+  us know that the path to bring an item into scope is correct, but there is a
+  visibility issue. In cairo, all items are private to parent modules by
+  default. To resolve this issue, make sure that all the modules on the path to
+  items and items themselves are declared with `pub(crate)` or `pub` to have
+  access to them.
+
+- `Identifier not found.`: this error message is a bit aspecific but might
+  indicate that:
+  - A variable is being used before it has been declared. Make sure to declare
+    variables with the `let` keyword.
+  - The path to bring an item into scope is wrongly defined. Make sure to use
+    valid paths.
+
+## Starknet Components Related Error Messages
+
+You might encounter some errors when trying to implement components.
+Unfortunately, some of them lack meaningful error messages to help debug. This
+section aims to provide you with some pointers to help you debug your code.
+
+- `Impl not found.` and `Trait not found.`: these errors can occur together when
+  you're not importing the component's impl block correctly in your contract.
+  Make sure to respect the following syntax:
+
+  ```cairo,noplayground
+  #[abi(embed_v0)]
+  impl IMPL_NAME = PATH_TO_COMPONENT::EMBEDDED_NAME<ContractState>
+  ```
+
+- ``Plugin diagnostic: `name` is not a substorage member in the contract's `Storage`.``:
+  the compiler helps you a lot debugging this: the message continues with
+  ``Consider adding to `Storage`:`` and the exact field to add. Basically, you
+  forgot to add the component's storage to your contract's storage. Make sure to
+  add the path to the component's storage annotated with the `#[substorage(v0)]`
+  attribute to your contract's storage.
+
+- ``Plugin diagnostic: `name` is not a nested event in the contract's `Event` enum.``:
+  similar to the previous error, the compiler tells you that you forgot to add
+  the component's events to your contract's events, and suggests the variant to
+  add. Make sure to add the path to the component's events to your contract's
+  events.
 # Appendix A - System Calls
 
 This chapter is based on the Starknet documentation. The signatures come from
@@ -31295,308 +31675,161 @@ Returns the call response, of type `Span<felt252>`.
 #### Common Library
 
 - [syscalls.cairo](https://github.com/starkware-libs/cairo/blob/v2.21.0/corelib/src/starknet/syscalls.cairo#L254)
-# Appendix
+# Appendix A - Keywords
 
-The following sections contain reference material you may find useful in your
-Cairo journey.
-# Appendix C - Derivable Traits
+The following list contains keywords that are reserved for current or future use
+by the Cairo language.
 
-In various places in the book, we’ve discussed the `derive` attribute, which you
-can apply to a struct or enum definition. The `derive` attribute generates code
-to implement a default trait on the type you’ve annotated with the `derive`
-syntax.
+There are three keyword categories:
 
-In this appendix, we provide a comprehensive reference detailing all the traits
-in the standard library compatible with the `derive` attribute.
+- strict
+- loose
+- reserved
 
-These traits listed here are the only ones defined by the core library that can
-be implemented on your types using `derive`. Other traits defined in the
-standard library don’t have sensible default behavior, so it’s up to you to
-implement them in a way that makes sense for what you’re trying to accomplish.
+There is a fourth category, which are functions from the core library. While
+their names are not reserved, they are not recommended to be used as names of
+any items to follow good practices.
 
-## Drop and Destruct
+---
 
-When moving out of scope, variables need to be moved first. This is where the
-`Drop` trait intervenes. You can find more details about its usage
-[here](ch04-01-what-is-ownership.md#no-op-destruction-the-drop-trait).
+## Strict keywords
 
-Moreover, Dictionaries need to be squashed before going out of scope. Calling
-the `squash` method on each of them manually can quickly become redundant.
-`Destruct` trait allows Dictionaries to be automatically squashed when they get
-out of scope. You can also find more information about `Destruct`
-[here](ch04-01-what-is-ownership.md#destruction-with-a-side-effect-the-destruct-trait).
+These keywords can only be used in their correct contexts. They cannot be used
+as names of any items.
 
-## `Clone` and `Copy` for Duplicating Values
+- `as` - Rename import
+- `break` - Exit a loop immediately
+- `const` - Define constant items
+- `continue` - Continue to the next loop iteration
+- `else` - Fallback for `if` and `if let` control flow constructs
+- `enum` - Define an enumeration
+- `extern` - Function defined at the compiler level that can be compiled to CASM
+- `false` - Boolean false literal
+- `fn` - Define a function
+- `if` - Branch based on the result of a conditional expression
+- `impl` - Implement inherent or trait functionality
+- `implicits` - Special kind of function parameters that are required to perform
+  certain actions
+- `let` - Bind a variable
+- `loop` - Loop unconditionally
+- `match` - Match a value to patterns
+- `mod` - Define a module
+- `mut` - Denote variable mutability
+- `nopanic` - Functions marked with this notation mean that the function will
+  never panic.
+- `of` - Implement a trait
+- `pub` - Denote public visibility in items, such as struct and struct fields,
+  enums, consts, traits and impl blocks, or modules
+- `ref` - Parameter passed implicitly returned at the end of a function
+- `return` - Return from function
+- `struct` - Define a structure
+- `trait` - Define a trait
+- `true` - Boolean true literal
+- `type` - Define a type alias
+- `use` - Bring symbols into scope
+- `while` - loop conditionally based on the result of an expression
 
-The `Clone` trait provides the functionality to explicitly create a deep copy of
-a value.
+---
 
-Deriving `Clone` implements the `clone` method, which, in turn, calls clone on
-each of the type's components. This means all the fields or values in the type
-must also implement `Clone` to derive `Clone`.
+## Loose Keywords
 
-Here is a simple example:
+These keywords are associated with a specific behaviour, but can also be used to
+define items.
 
-```cairo
-#[derive(Clone, Drop)]
-struct A {
-    item: felt252,
-}
+- `self` - Method subject
+- `super` - Parent module of the current module
 
-#[executable]
-fn main() {
-    let first_struct = A { item: 2 };
-    let second_struct = first_struct.clone();
-    assert!(second_struct.item == 2, "Not equal");
-}
+---
+
+## Reserved Keywords
+
+These keywords aren't used yet, but they are reserved for future use. For now,
+it is possible to use them to define items, although it is highly recommended
+not to do so. The reasoning behind this recommendation is to make current
+programs forward compatible with future versions of Cairo by forbidding them to
+use these keywords.
+
+- `Self`
+- `do`
+- `dyn`
+- `for`
+- `hint`
+- `in`
+- `macro`
+- `move`
+- `static_assert`
+- `static`
+- `try`
+- `typeof`
+- `unsafe`
+- `where`
+- `with`
+- `yield`
+
+---
+
+## Built-in Functions
+
+The Cairo programming language provides several specific functions that serve a
+special purpose. We will not cover all of them in this book, but using the names
+of these functions as names of other items is not recommended.
+
+- `assert` - This function checks a boolean expression, and if it evaluates to
+  false, it triggers the panic function.
+- `panic` - This function acknowledges the occurrence of an error and terminates
+  the program.
+# Appendix F - Useful Development Tools
+
+In this appendix, we talk about some useful development tools that the Cairo
+project provides. We’ll look at automatic formatting, quick ways to apply
+warning fixes, a linter, and integrating with IDEs.
+
+## Automatic Formatting with `scarb fmt`
+
+Scarb projects can be formatted using the `scarb fmt` command. If you're using
+the Cairo binaries directly, you can run `cairo-format` instead. Many
+collaborative projects use `scarb fmt` to prevent arguments about which style to
+use when writing Cairo: everyone formats their code using the tool.
+
+To format any Cairo project, enter the following inside the project directory:
+
+```bash
+scarb fmt
 ```
 
-The `Copy` trait allows for the duplication of values. You can derive `Copy` on
-any type whose parts all implement `Copy`.
+For things you do not want `scarb fmt` to mangle, use `#[cairofmt::skip]`:
 
-Example:
-
-```cairo
-#[derive(Copy, Drop)]
-struct A {
-    item: felt252,
-}
-
-#[executable]
-fn main() {
-    let first_struct = A { item: 2 };
-    let second_struct = first_struct;
-    // Copy Trait prevents first_struct from moving into second_struct
-    assert!(second_struct.item == 2, "Not equal");
-    assert!(first_struct.item == 2, "Not Equal");
-}
+```cairo, noplayground
+#[cairofmt::skip]
+let table: Array<ByteArray> = array![
+    "oxo",
+    "xox",
+    "oxo",
+];
 ```
 
-## `Debug` for Printing and Debugging
+## IDE Integration Using `cairo-language-server`
 
-The `Debug` trait enables debug formatting in format strings, which you indicate
-by adding `:?` within `{}` placeholders.
+To help IDE integration, the Cairo community recommends using the
+[`cairo-language-server`][cairo-language-server]<!-- ignore -->. This tool is a
+set of compiler-centric utilities that speaks the [Language Server
+Protocol][lsp]<!--
+ignore -->, which is a specification for IDEs and programming languages to
+communicate with each other. Different clients can use `cairo-language-server`,
+such as [the Cairo extension for Visual Studio Code][vscode-cairo].
 
-It allows you to print instances of a type for debugging purposes, so you and
-other programmers using this type can inspect an instance at a particular point
-in a program’s execution.
+[lsp]: http://langserver.org/
+[vscode-cairo]:
+  https://marketplace.visualstudio.com/items?itemName=starkware.cairo1
 
-For example, if you want to print the value of a variable of type `Point`, you
-can do it as follows:
+Visit the `vscode-cairo` [page][vscode-cairo]<!-- ignore --> to install it on
+VSCode. You will get abilities such as autocompletion, jump to definition, and
+inline errors.
 
-```cairo
-#[derive(Copy, Drop, Debug)]
-struct Point {
-    x: u8,
-    y: u8,
-}
+[cairo-language-server]: https://github.com/software-mansion/cairols
 
-#[executable]
-fn main() {
-    let p = Point { x: 1, y: 3 };
-    println!("{:?}", p);
-}
-```
-
-```shell
-scarb execute
-Point { x: 1, y: 3 }
-```
-
-The `Debug` trait is required, for example, when using the `assert_xx!` macros
-in tests. These macros print the values of instances given as arguments if the
-equality or comparison assertion fails so programmers can see why the two
-instances weren’t equal.
-
-## `Default` for Default Values
-
-The `Default` trait allows creation of a default value of a type. The most
-common default value is zero. All primitive types in the standard library
-implement `Default`.
-
-If you want to derive `Default` on a composite type, each of its elements must
-already implement `Default`. If you have an [`enum`](ch06-01-enums.md) type, you
-must declare its default value by using the `#[default]` attribute on one of its
-variants.
-
-An example:
-
-```cairo
-#[derive(Default, Drop)]
-struct A {
-    item1: felt252,
-    item2: u64,
-}
-
-#[derive(Default, Drop, PartialEq)]
-enum CaseWithDefault {
-    A: felt252,
-    B: u128,
-    #[default]
-    C: u64,
-}
-
-#[executable]
-fn main() {
-    let defaulted: A = Default::default();
-    assert!(defaulted.item1 == 0_felt252, "item1 mismatch");
-    assert!(defaulted.item2 == 0_u64, "item2 mismatch");
-
-    let default_case: CaseWithDefault = Default::default();
-    assert!(default_case == CaseWithDefault::C(0_u64), "case mismatch");
-}
-```
-
-## `PartialEq` for Equality Comparisons
-
-The `PartialEq` trait allows for comparison between instances of a type for
-equality, thereby enabling the `==` and `!=` operators.
-
-When `PartialEq` is derived on structs, two instances are equal only if all
-their fields are equal; they are not equal if any field is different. When
-derived for enums, each variant is equal to itself and not equal to the other
-variants.
-
-You can write your own implementation of the `PartialEq` trait for your type, if
-you can't derive it or if you want to implement your custom rules. In the
-following example, we write an implementation for `PartialEq` in which we
-consider that two rectangles are equal if they have the same area:
-
-```cairo
-#[derive(Copy, Drop)]
-struct Rectangle {
-    width: u64,
-    height: u64,
-}
-
-impl PartialEqImpl of PartialEq<Rectangle> {
-    fn eq(lhs: @Rectangle, rhs: @Rectangle) -> bool {
-        (*lhs.width) * (*lhs.height) == (*rhs.width) * (*rhs.height)
-    }
-
-    fn ne(lhs: @Rectangle, rhs: @Rectangle) -> bool {
-        (*lhs.width) * (*lhs.height) != (*rhs.width) * (*rhs.height)
-    }
-}
-
-#[executable]
-fn main() {
-    let rect1 = Rectangle { width: 30, height: 50 };
-    let rect2 = Rectangle { width: 50, height: 30 };
-
-    println!("Are rect1 and rect2 equal? {}", rect1 == rect2);
-}
-```
-
-The `PartialEq` trait is required when using the `assert_eq!` macro in tests,
-which needs to be able to compare two instances of a type for equality.
-
-Here is an example:
-
-```cairo
-#[derive(PartialEq, Drop)]
-struct A {
-    item: felt252,
-}
-
-#[executable]
-fn main() {
-    let first_struct = A { item: 2 };
-    let second_struct = A { item: 2 };
-    assert!(first_struct == second_struct, "Structs are different");
-}
-```
-
-## Serializing with `Serde`
-
-`Serde` provides trait implementations for `serialize` and `deserialize`
-functions for data structures defined in your crate. It allows you to transform
-your structure into an array (or the opposite).
-
-> **[Serialization](https://en.wikipedia.org/wiki/Serialization)** is a process
-> of transforming data structures into a format that can be easily stored or
-> transmitted. Let's say you are running a program and would like to persist its
-> state to be able to resume it later. To do this, you could take each of the
-> objects your program is using and save their information, for example in a
-> file. This is a simplified version of serialization. Now if you want to resume
-> your program with this saved state, you would perform **deserialization**,
-> which means loading the state of the objects from the saved source.
-
-For example:
-
-```cairo
-#[derive(Serde, Drop)]
-struct A {
-    item_one: felt252,
-    item_two: felt252,
-}
-
-#[executable]
-fn main() {
-    let first_struct = A { item_one: 2, item_two: 99 };
-    let mut output_array = array![];
-    first_struct.serialize(ref output_array);
-    panic(output_array);
-}
-
-```
-
-If you run the `main` function, the output will be:
-
-```shell
-Run panicked with [2, 99 ('c'), ].
-```
-
-We can see here that our struct `A` has been serialized into the output array.
-Note that the `serialize` function takes as argument a snapshot of the type you
-want to convert into an array. This is why deriving `Drop` for `A` is required
-here, as the `main` function keeps ownership of the `first_struct` struct.
-
-Also, we can use the `deserialize` function to convert the serialized array back
-into our `A` struct.
-
-Here is an example:
-
-```cairo
-#[derive(Serde, Drop)]
-struct A {
-    item_one: felt252,
-    item_two: felt252,
-}
-
-#[executable]
-fn main() {
-    let first_struct = A { item_one: 2, item_two: 99 };
-    let mut output_array = array![];
-    first_struct.serialize(ref output_array);
-    let mut span_array = output_array.span();
-    let deserialized_struct: A = Serde::<A>::deserialize(ref span_array).unwrap();
-}
-```
-
-Here we are converting a serialized array span back to the struct `A`.
-`deserialize` returns an `Option` so we need to unwrap it. When using
-`deserialize` we also need to specify the type we want to deserialize into.
-
-## Hashing with `Hash`
-
-It is possible to derive the `Hash` trait on structs and enums. This allows them
-to be hashed easily using any available hash function. For a struct or an enum
-to derive the `Hash` attribute, all fields or variants need to be hashable
-themselves.
-
-You can refer to the [Hashes section](ch12-04-hash.md) to get more information
-about how to hash complex data types.
-
-## Starknet Storage with `starknet::Store`
-
-The `starknet::Store` trait is relevant only when building on
-[Starknet](ch100-00-introduction-to-smart-contracts.md). It allows for a type to
-be used in smart contract storage by automatically implementing the necessary
-read and write functions.
-
-You can find detailed information about the inner workings of Starknet storage
-in the [Contract storage section](ch101-01-00-contract-storage.md).
+> Note: If you have Scarb installed, it should work out of the box with the
+> Cairo VSCode extension, without a manual installation of the language server.
 # Sierra
 
 Starting with Starknet Alpha v0.11.0, the contract class resulting from
@@ -31736,83 +31969,10 @@ will not be available in Starknet smart contracts
 ([L3s](https://medium.com/starkware/fractal-scaling-from-l2-to-l3-7fe238ecfb4f)
 on top of Starknet may make use of such functionality). Note that this is
 currently not part of Starknet's roadmap.
-# Appendix E - Common Error Messages
+# Appendix
 
-You might encounter error messages when writing Cairo code. Some of them occur
-very frequently, which is why we will be listing the most common error messages
-in this appendix to help you resolve common issues.
-
-- `Variable not dropped.`: this error message means that you are trying to make
-  a variable with a type that do not implement the `Drop` trait go out of scope,
-  without destroying it. Make sure that variables that need to be dropped at the
-  end of the execution of a function implement the `Drop` trait or the
-  `Destruct` trait. See
-  [Ownership](ch04-01-what-is-ownership.md#destroying-values---example-with-feltdict)
-  section.
-
-- `Variable was previously moved.`: this error message means that you are trying
-  to use a variable whose ownership has already been transferred to another
-  function. When a variable doesn't implement the `Copy` trait, it is passed by
-  value to functions, and ownership of the variable is transferred to the
-  function. Such a variable cannot be used anymore in the current context after
-  its ownership has been transferred. It is often useful to use the `clone`
-  method in this situation.
-
-- `Trait has no implementation in context: core::fmt::Display::<StructName>.`:
-  this error message is encountered if you try to print an instance of a custom
-  data type with `{}` placeholders in a `print!` or `println!` macro. To
-  mitigate this issue, you need to either manually implement the `Display` trait
-  for your type, or use the `Debug` trait by applying `derive(Debug)` to your
-  type, allowing to print your instance by adding `:?` in `{}` placeholders.
-
-- `Got an exception while executing a hint: Hint Error: Failed to deserialize param #x.`:
-  this error means that the execution failed because an entrypoint was called
-  without the expected arguments. Make sure that the arguments you provide when
-  calling an entrypoint are correct. There is a classic issue with `u256`
-  variables, which are actually structs of 2 `u128`. Therefore, when calling a
-  function that takes a `u256` as argument, you need to pass 2 values.
-
-- ``Item `path::item` is not visible in this context.``: this error message lets
-  us know that the path to bring an item into scope is correct, but there is a
-  visibility issue. In cairo, all items are private to parent modules by
-  default. To resolve this issue, make sure that all the modules on the path to
-  items and items themselves are declared with `pub(crate)` or `pub` to have
-  access to them.
-
-- `Identifier not found.`: this error message is a bit aspecific but might
-  indicate that:
-  - A variable is being used before it has been declared. Make sure to declare
-    variables with the `let` keyword.
-  - The path to bring an item into scope is wrongly defined. Make sure to use
-    valid paths.
-
-## Starknet Components Related Error Messages
-
-You might encounter some errors when trying to implement components.
-Unfortunately, some of them lack meaningful error messages to help debug. This
-section aims to provide you with some pointers to help you debug your code.
-
-- `Impl not found.` and `Trait not found.`: these errors can occur together when
-  you're not importing the component's impl block correctly in your contract.
-  Make sure to respect the following syntax:
-
-  ```cairo,noplayground
-  #[abi(embed_v0)]
-  impl IMPL_NAME = PATH_TO_COMPONENT::EMBEDDED_NAME<ContractState>
-  ```
-
-- ``Plugin diagnostic: `name` is not a substorage member in the contract's `Storage`.``:
-  the compiler helps you a lot debugging this: the message continues with
-  ``Consider adding to `Storage`:`` and the exact field to add. Basically, you
-  forgot to add the component's storage to your contract's storage. Make sure to
-  add the path to the component's storage annotated with the `#[substorage(v0)]`
-  attribute to your contract's storage.
-
-- ``Plugin diagnostic: `name` is not a nested event in the contract's `Event` enum.``:
-  similar to the previous error, the compiler tells you that you forgot to add
-  the component's events to your contract's events, and suggests the variant to
-  add. Make sure to add the path to the component's events to your contract's
-  events.
+The following sections contain reference material you may find useful in your
+Cairo journey.
 # Appendix D - The Cairo Prelude
 
 ## Prelude
@@ -31860,6 +32020,10 @@ details:
 | `2024-07`            | [details for 2024-07](https://community.starknet.io/t/cairo-v2-7-0-is-coming/114362#the-2024_07-edition-3)                     |
 | `2023-11`            | [details for 2023-11](https://community.starknet.io/t/cairo-v2-5-0-is-out/112807#the-pub-keyword-9)                            |
 | `2023-10` / `2023-1` | [details for 2023-10](https://community.starknet.io/t/cairo-v2-4-0-is-out/109275#editions-and-the-introduction-of-preludes-10) |
+# Appendix
+
+The following sections contain reference material you may find useful in your
+Starknet journey.
 # Appendix B - Operators and Symbols
 
 This appendix contains a glossary of Cairo's syntax, including operators and
@@ -32041,162 +32205,3 @@ Table B-9 shows the contexts in which curly braces are used.
 | `Type {...}` | `struct` literal |
 
 <span class="caption">Table B-9: Curly Braces</span>
-# Appendix F - Useful Development Tools
-
-In this appendix, we talk about some useful development tools that the Cairo
-project provides. We’ll look at automatic formatting, quick ways to apply
-warning fixes, a linter, and integrating with IDEs.
-
-## Automatic Formatting with `scarb fmt`
-
-Scarb projects can be formatted using the `scarb fmt` command. If you're using
-the Cairo binaries directly, you can run `cairo-format` instead. Many
-collaborative projects use `scarb fmt` to prevent arguments about which style to
-use when writing Cairo: everyone formats their code using the tool.
-
-To format any Cairo project, enter the following inside the project directory:
-
-```bash
-scarb fmt
-```
-
-For things you do not want `scarb fmt` to mangle, use `#[cairofmt::skip]`:
-
-```cairo, noplayground
-#[cairofmt::skip]
-let table: Array<ByteArray> = array![
-    "oxo",
-    "xox",
-    "oxo",
-];
-```
-
-## IDE Integration Using `cairo-language-server`
-
-To help IDE integration, the Cairo community recommends using the
-[`cairo-language-server`][cairo-language-server]<!-- ignore -->. This tool is a
-set of compiler-centric utilities that speaks the [Language Server
-Protocol][lsp]<!--
-ignore -->, which is a specification for IDEs and programming languages to
-communicate with each other. Different clients can use `cairo-language-server`,
-such as [the Cairo extension for Visual Studio Code][vscode-cairo].
-
-[lsp]: http://langserver.org/
-[vscode-cairo]:
-  https://marketplace.visualstudio.com/items?itemName=starkware.cairo1
-
-Visit the `vscode-cairo` [page][vscode-cairo]<!-- ignore --> to install it on
-VSCode. You will get abilities such as autocompletion, jump to definition, and
-inline errors.
-
-[cairo-language-server]: https://github.com/software-mansion/cairols
-
-> Note: If you have Scarb installed, it should work out of the box with the
-> Cairo VSCode extension, without a manual installation of the language server.
-# Appendix A - Keywords
-
-The following list contains keywords that are reserved for current or future use
-by the Cairo language.
-
-There are three keyword categories:
-
-- strict
-- loose
-- reserved
-
-There is a fourth category, which are functions from the core library. While
-their names are not reserved, they are not recommended to be used as names of
-any items to follow good practices.
-
----
-
-## Strict keywords
-
-These keywords can only be used in their correct contexts. They cannot be used
-as names of any items.
-
-- `as` - Rename import
-- `break` - Exit a loop immediately
-- `const` - Define constant items
-- `continue` - Continue to the next loop iteration
-- `else` - Fallback for `if` and `if let` control flow constructs
-- `enum` - Define an enumeration
-- `extern` - Function defined at the compiler level that can be compiled to CASM
-- `false` - Boolean false literal
-- `fn` - Define a function
-- `if` - Branch based on the result of a conditional expression
-- `impl` - Implement inherent or trait functionality
-- `implicits` - Special kind of function parameters that are required to perform
-  certain actions
-- `let` - Bind a variable
-- `loop` - Loop unconditionally
-- `match` - Match a value to patterns
-- `mod` - Define a module
-- `mut` - Denote variable mutability
-- `nopanic` - Functions marked with this notation mean that the function will
-  never panic.
-- `of` - Implement a trait
-- `pub` - Denote public visibility in items, such as struct and struct fields,
-  enums, consts, traits and impl blocks, or modules
-- `ref` - Parameter passed implicitly returned at the end of a function
-- `return` - Return from function
-- `struct` - Define a structure
-- `trait` - Define a trait
-- `true` - Boolean true literal
-- `type` - Define a type alias
-- `use` - Bring symbols into scope
-- `while` - loop conditionally based on the result of an expression
-
----
-
-## Loose Keywords
-
-These keywords are associated with a specific behaviour, but can also be used to
-define items.
-
-- `self` - Method subject
-- `super` - Parent module of the current module
-
----
-
-## Reserved Keywords
-
-These keywords aren't used yet, but they are reserved for future use. For now,
-it is possible to use them to define items, although it is highly recommended
-not to do so. The reasoning behind this recommendation is to make current
-programs forward compatible with future versions of Cairo by forbidding them to
-use these keywords.
-
-- `Self`
-- `do`
-- `dyn`
-- `for`
-- `hint`
-- `in`
-- `macro`
-- `move`
-- `static_assert`
-- `static`
-- `try`
-- `typeof`
-- `unsafe`
-- `where`
-- `with`
-- `yield`
-
----
-
-## Built-in Functions
-
-The Cairo programming language provides several specific functions that serve a
-special purpose. We will not cover all of them in this book, but using the names
-of these functions as names of other items is not recommended.
-
-- `assert` - This function checks a boolean expression, and if it evaluates to
-  false, it triggers the panic function.
-- `panic` - This function acknowledges the occurrence of an error and terminates
-  the program.
-# Appendix
-
-The following sections contain reference material you may find useful in your
-Starknet journey.

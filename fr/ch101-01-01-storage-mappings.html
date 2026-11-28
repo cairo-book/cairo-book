@@ -301,8 +301,9 @@ storage. For persistent storage of key-value pairs, use the <code>Map</code> typ
 is a [phantom type][phantom types] designed specifically for contract storage.
 However, <code>Map</code> has limitations: it can't be instantiated as a regular
 variable, used as a function parameter, or included as a member in regular
-structs. <code>Map</code> can only be used as a storage variable within a contract's
-storage struct. To work with the contents of a <code>Map</code> in memory or perform
+structs. <code>Map</code> can be a storage variable in a contract's storage struct or a
+member of a <a href="./ch101-01-00-contract-storage.html#storage-nodes">storage node</a>.
+To work with the contents of a <code>Map</code> in memory or perform
 complex operations, you'll need to copy its elements to and from a
 <code>Felt252Dict</code> or other suitable data structure.</p>
 </blockquote>
