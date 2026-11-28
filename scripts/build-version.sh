@@ -24,7 +24,8 @@ git worktree add -f "${WORKTREE_DIR}" "${COMMIT}" --detach
 cd "${WORKTREE_DIR}"
 
 # Build with the mdbook version that commit's CI used, since its theme was written for it.
-MDBOOK_VERSION=$(grep -o 'mdBook/releases/download/v[0-9.]*' .github/workflows/install-mdbook/action.yml | head -1 | sed 's/.*download\/v//')
+MDBOOK_VERSION=$(sed -n 's|.*mdBook/releases/download/v\([0-9.]*\)/.*|\1|p' .github/workflows/install-mdbook/action.yml || true)
+MDBOOK_VERSION=${MDBOOK_VERSION%%$'\n'*}
 MDBOOK_VERSION=${MDBOOK_VERSION:-0.4.48}
 MDBOOK_BIN="/tmp/mdbook-${MDBOOK_VERSION}"
 

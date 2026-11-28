@@ -45,10 +45,9 @@ cargo install --git https://github.com/enitrat/cairo-listings --tag v0.1.0 --loc
 cargo install typos-cli
 ```
 
-For quizzes, build our fork of mdbook-quiz. It validates each `Tracing`
-question by building and running it with Scarb. You need
-[just](https://just.systems/) and
-[Depot](https://github.com/cognitive-engineering-lab/depot):
+For quizzes, build our fork of mdbook-quiz. It validates each `Tracing` question
+by building and running it with Scarb. You need [just](https://just.systems/)
+and [Depot](https://github.com/cognitive-engineering-lab/depot):
 
 ```bash
 curl https://raw.githubusercontent.com/cognitive-engineering-lab/depot/main/scripts/install.sh | sh

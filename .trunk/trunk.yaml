@@ -42,6 +42,11 @@ lint:
     - linters: [biome]
       paths:
         - src/wasm/cairo_lang_runner_wasm.js
+    # mdBook's minified highlight.js bundle with the Cairo grammar appended.
+    # Kept byte-close to upstream so the next mdBook bump is a straight diff.
+    - linters: [biome]
+      paths:
+        - theme/highlight.js
   enabled:
     # Go tooling
     - bandit@1.9.2

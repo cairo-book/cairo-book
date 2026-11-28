@@ -114,7 +114,9 @@
 		}
 		if (response.panicked) {
 			const panic =
-				values.length > 0 ? `Run panicked: ${values.join(", ")}` : "Run panicked";
+				values.length > 0
+					? `Run panicked: ${values.join(", ")}`
+					: "Run panicked";
 			return [stdout, panic].filter(Boolean).join("\n");
 		}
 		return [values.join(", "), stdout].filter(Boolean).join("\n");

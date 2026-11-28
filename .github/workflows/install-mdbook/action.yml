@@ -26,7 +26,7 @@ runs:
       run: |
         src="${RUNNER_TEMP}/mdbook-quiz-cairo"
         git clone https://github.com/cairo-book/mdbook-quiz-cairo "${src}"
-        git -C "${src}" checkout b5b8efabdce2c4ffb2bf0dbdc594e1b1908298e4
+        git -C "${src}" checkout e29439cef5f783a1325bc8427de60d0ce3ead256
         cd "${src}"
         just init-bindings
         cargo install --locked --path crates/mdbook-quiz
