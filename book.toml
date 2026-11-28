@@ -20,10 +20,16 @@ git-repository-url = "https://github.com/cairo-book/cairo-book.github.io"
 edit-url-template = "https://github.com/cairo-book/cairo-book.github.io/edit/main/{path}"
 playground.runnable = true
 additional-css = [
+  "theme/css/book.css",
   "theme/css/chat.css",
   "theme/css/version-switcher.css",
 ]
-additional-js = ["theme/chat.js", "theme/js/version-switcher.js"]
+additional-js = [
+  "theme/js/cairo-playground.js",
+  "theme/js/navbar-links.js",
+  "theme/chat.js",
+  "theme/js/version-switcher.js",
+]
 mathjax-support = true
 
 # Redirects to avoid dead links

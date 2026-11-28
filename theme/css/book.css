@@ -1,0 +1,40 @@
+/* Lets the version switcher and navbar links sit inline with the stock icons. */
+.right-buttons {
+	display: flex;
+	align-items: center;
+}
+
+a.navbar-link {
+	display: flex;
+	align-items: center;
+	margin-right: 10px;
+	color: var(--icons);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+a.navbar-link:hover {
+	color: var(--icons-hover);
+}
+
+a.navbar-link img {
+	width: 20px;
+	height: 20px;
+	margin-right: 5px;
+	filter: grayscale(100%);
+}
+
+a.navbar-link:hover img {
+	filter: none;
+}
+
+/* Listing captions ("Listing N-M: ...") emitted by the cairo preprocessor. */
+span.caption {
+	font-size: 0.8em;
+	font-weight: 600;
+}
+
+span.caption code {
+	font-size: 0.875em;
+	font-weight: 400;
+}
